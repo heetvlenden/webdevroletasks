@@ -2,28 +2,30 @@ const User = require("../models/user");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
+const { encrypt, decrypt } = require("../utils/encryption");
+
 require("dotenv").config();
 
-const ALGORITHM = "aes-256-cbc";
-const SECRET_KEY = crypto
-  .createHash("sha256")
-  .update(process.env.AES_SECRET)
-  .digest();
-const IV = Buffer.alloc(16, 0);
+// const ALGORITHM = "aes-256-cbc";
+// const SECRET_KEY = crypto
+//   .createHash("sha256")
+//   .update(process.env.AES_SECRET)
+//   .digest();
+// const IV = Buffer.alloc(16, 0);
 
-const encrypt = (text) => {
-  const cipher = crypto.createCipheriv(ALGORITHM, SECRET_KEY, IV);
-  let encrypted = cipher.update(text, "utf8", "hex");
-  encrypted += cipher.final("hex");
-  return encrypted;
-};
+// const encrypt = (text) => {
+//   const cipher = crypto.createCipheriv(ALGORITHM, SECRET_KEY, IV);
+//   let encrypted = cipher.update(text, "utf8", "hex");
+//   encrypted += cipher.final("hex");
+//   return encrypted;
+// };
 
-const decrypt = (encryptedText) => {
-  const decipher = crypto.createDecipheriv(ALGORITHM, SECRET_KEY, IV);
-  let decrypted = decipher.update(encryptedText, "hex", "utf8");
-  decrypted += decipher.final("utf8");
-  return decrypted;
-};
+// const decrypt = (encryptedText) => {
+//   const decipher = crypto.createDecipheriv(ALGORITHM, SECRET_KEY, IV);
+//   let decrypted = decipher.update(encryptedText, "hex", "utf8");
+//   decrypted += decipher.final("utf8");
+//   return decrypted;
+// };
 
 // ================= SIGNUP =================
 exports.signup = async (req, res) => {
@@ -61,8 +63,8 @@ exports.signup = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
-
 // ================= SIGNIN =================
+
 exports.signin = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -87,9 +89,15 @@ exports.signin = async (req, res) => {
       { expiresIn: "1h" }
     );
 
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false,          
+      sameSite: "lax",
+      maxAge: 60 * 60 * 1000  
+    });
+
     res.status(200).json({
-      message: "Login successful",
-      token
+      message: "Login successful"
     });
 
   } catch (error) {
@@ -98,24 +106,26 @@ exports.signin = async (req, res) => {
   }
 };
 
-exports.decryptAadhaar = async (req, res) => {
+
+exports.logout = async (req, res) => {
   try {
-    const { encryptedAadhaar } = req.body;
-
-    if (!encryptedAadhaar) {
-      return res.status(400).json({ message: "Encrypted Aadhaar is required" });
-    }
-
-    const decryptedAadhaar = decrypt(encryptedAadhaar);
+    // If you are using cookies
+    res.clearCookie("token", {
+      httpOnly: true,
+      sameSite: "lax"
+    });
 
     res.status(200).json({
-      aadhaar: decryptedAadhaar
+      message: "Logged out successfully"
     });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Decryption failed" });
+    res.status(500).json({
+      message: "Logout failed"
+    });
   }
 };
+
 
 
