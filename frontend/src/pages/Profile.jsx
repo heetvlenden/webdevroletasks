@@ -1,45 +1,131 @@
-import React from "react";
-import { useEffect, useState } from "react";
-import api from "../services/api";
-import { useNavigate } from "react-router-dom";
+import { use, useEffect, useState } from "react";
+import { User, Mail, CreditCard, LogOut, Loader2 } from "lucide-react";
+import DarkModeToggle from "../components/DarkModeToggle";
+import React from 'react';
+import API from "../services/api";
+import {useNavigate} from "react-router-dom";
+// Mock API - replace with: import api from "../services/api";
+
 
 export default function Profile() {
   const [user, setUser] = useState(null);
-  const navigate = useNavigate();
-
+  const [loading, setLoading] = useState(true);
+ const navigate= useNavigate();
   useEffect(() => {
-    api.get("/profile")
-      .then((res) => setUser(res.data))
+    API.get("/profile")
+      .then((res) => {
+        setUser(res.data);
+        setLoading(false);
+       
+      })
       .catch(() => {
         alert("Session expired");
-        navigate("/login");
+        // navigate to login - replace with:
+        window.location.href = "/login";
       });
   }, []);
 
   const logout = async () => {
-    await api.post("/logout");
-    navigate("/login");
+    try {
+      await api.post("/logout");
+      // navigate to login - replace with: navigate("/login");
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout error:", err);
+      window.location.href = "/login";
+    }
   };
 
-  if (!user) return <p className="text-center mt-10">Loading...</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+        <DarkModeToggle />
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-400" />
+          <p className="text-gray-600 dark:text-gray-400">Loading your profile...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md w-96">
-        <h2 className="text-2xl font-bold mb-4">Profile</h2>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-colors duration-300 px-4 py-8">
+      <DarkModeToggle />
+      
+      <div className="max-w-2xl mx-auto pt-20">
+        {/* Profile Card */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 transition-colors duration-300">
+          {/* Header with Gradient */}
+          <div className="h-32 bg-gradient-to-r from-blue-600 to-purple-600 relative">
+            <div className="absolute -bottom-12 left-8">
+              <div className="w-24 h-24 rounded-full bg-white dark:bg-gray-800 p-1 shadow-lg">
+                <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                  <User className="w-12 h-12 text-white" />
+                </div>
+              </div>
+            </div>
+          </div>
 
-        <div className="space-y-2">
-          <p><strong>Name:</strong> {user.name}</p>
-          <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Aadhaar:</strong> {user.aadhaar}</p>
+          {/* Profile Content */}
+          <div className="pt-16 px-8 pb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              {user.name}
+            </h1>
+            <p className="text-gray-500 dark:text-gray-400 mb-8">
+              Member Profile
+            </p>
+
+            {/* Info Cards */}
+            <div className="space-y-4 mb-8">
+              {/* Email */}
+              <div className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 transition-colors duration-200 hover:border-blue-300 dark:hover:border-blue-600">
+                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                  <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Email Address
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-medium">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+
+              {/* Aadhaar */}
+              <div className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 transition-colors duration-200 hover:border-purple-300 dark:hover:border-purple-600">
+                <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                  <CreditCard className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    Aadhaar Number
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-medium font-mono">
+                    {user.aadhaar}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Logout Button */}
+            <button
+              onClick={logout}
+              className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-medium py-3 rounded-xl shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+            >
+              <LogOut className="w-5 h-5" />
+              Logout
+            </button>
+          </div>
         </div>
 
-        <button
-          onClick={logout}
-          className="mt-6 w-full bg-red-600 text-white py-2 rounded hover:bg-red-700"
-        >
-          Logout
-        </button>
+        {/* Additional Info */}
+        <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          Need help?{" "}
+          <a href="/support" className="text-blue-600 dark:text-blue-400 hover:underline">
+            Contact Support
+          </a>
+        </div>
       </div>
     </div>
   );
