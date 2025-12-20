@@ -1,9 +1,9 @@
+import React from 'react';
 import { useState } from "react";
 import { Mail, Lock, AlertCircle } from "lucide-react";
 import API from "../services/api";
 import AuthLayout from "../components/AuthLayout";
 import { useNavigate } from "react-router-dom";
-import React from 'react';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -26,7 +26,6 @@ const Login = () => {
       const res = await API.post("/login", formData);
       console.log(res.data);
         navigate("/profile");
-      // later: navigate to dashboard
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong");
     } finally {
@@ -40,7 +39,7 @@ const Login = () => {
         {/* Error Message */}
         {error && (
           <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -87,7 +86,7 @@ const Login = () => {
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">
