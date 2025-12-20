@@ -1,6 +1,5 @@
 import { use, useEffect, useState } from "react";
 import { User, Mail, CreditCard, LogOut, Loader2 } from "lucide-react";
-import DarkModeToggle from "../components/DarkModeToggle";
 import React from 'react';
 import API from "../services/api";
 import {useNavigate} from "react-router-dom";
@@ -10,6 +9,8 @@ import {useNavigate} from "react-router-dom";
 export default function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
  const navigate= useNavigate();
   useEffect(() => {
     API.get("/profile")
@@ -18,11 +19,15 @@ export default function Profile() {
         setLoading(false);
        
       })
-      .catch(() => {
-        alert("Session expired");
-        // navigate to login - replace with:
-        window.location.href = "/login";
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          setError("You are not authorized to access this page. Please log in.");
+        } else {
+          setError("Something went wrong. Please try again later.");
+        }
+        setLoading(false);
       });
+
   }, []);
 
   const logout = async () => {
@@ -39,7 +44,7 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <DarkModeToggle />
+     
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-400" />
           <p className="text-gray-600 dark:text-gray-400">Loading your profile...</p>
@@ -47,11 +52,35 @@ export default function Profile() {
       </div>
     );
   }
+  if (!loading && error) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
+      <div className="bg-white dark:bg-gray-800 max-w-md w-full rounded-2xl shadow-xl p-8 text-center border border-gray-100 dark:border-gray-700">
+        
+    
+        
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          Access Denied
+        </h2>
+        
+        <p className="text-gray-600 dark:text-gray-400 mb-6">
+          {error}
+        </p>
+
+        <button
+          onClick={() => navigate("/login")}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition"
+        >
+          Go to Login
+        </button>
+      </div>
+    </div>
+  );
+}
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-colors duration-300 px-4 py-8">
-      <DarkModeToggle />
-      
+   
       <div className="max-w-2xl mx-auto pt-20">
         {/* Profile Card */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 transition-colors duration-300">
@@ -119,13 +148,6 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Additional Info */}
-        <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
-          Need help?{" "}
-          <a href="/support" className="text-blue-600 dark:text-blue-400 hover:underline">
-            Contact Support
-          </a>
-        </div>
       </div>
     </div>
   );
