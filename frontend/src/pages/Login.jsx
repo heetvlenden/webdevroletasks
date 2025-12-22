@@ -1,5 +1,5 @@
 import React from 'react';
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Mail, Lock, AlertCircle } from "lucide-react";
 import API from "../services/api";
 import AuthLayout from "../components/AuthLayout";
@@ -13,6 +13,40 @@ const Login = () => {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef(null);
+
+  // Load Turnstile script
+  useEffect(() => {
+    if (document.querySelector('script[src*="turnstile"]')) {
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    script.async = true;
+    script.defer = true;
+    document.body.appendChild(script);
+
+    return () => {
+      const scriptElement = document.querySelector('script[src*="turnstile"]');
+      if (scriptElement && scriptElement.parentNode === document.body) {
+        document.body.removeChild(scriptElement);
+      }
+    };
+  }, []);
+
+  // Setup Turnstile callback - SEPARATE useEffect
+  useEffect(() => {
+    window.onTurnstileSuccess = (token) => {
+      console.log("Turnstile token received:", token); // Debug log
+      setTurnstileToken(token);
+    };
+
+    return () => {
+      delete window.onTurnstileSuccess;
+    };
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -21,13 +55,29 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    console.log("Current turnstile token:", turnstileToken); // Debug log
+
+    if (!turnstileToken) {
+      setError("Please complete the verification challenge");
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await API.post("/login", formData);
+      const res = await API.post("/login", {
+        ...formData,
+        turnstileToken: turnstileToken
+      });
       console.log(res.data);
-        navigate("/profile");
+      navigate("/profile");
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong");
+      // Reset Turnstile on error
+      if (window.turnstile && turnstileRef.current) {
+        window.turnstile.reset(turnstileRef.current);
+      }
+      setTurnstileToken("");
     } finally {
       setLoading(false);
     }
@@ -35,7 +85,7 @@ const Login = () => {
 
   return (
     <AuthLayout title="Welcome Back" subtitle="Sign in to your account">
-      <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {/* Error Message */}
         {error && (
           <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
@@ -82,11 +132,22 @@ const Login = () => {
           </div>
         </div>
 
+        {/* Cloudflare Turnstile Widget */}
+        <div className="flex justify-center">
+          <div
+            ref={turnstileRef}
+            className="cf-turnstile"
+            data-sitekey="0x4AAAAAACIFf0UN_guzMHrX"
+            data-callback="onTurnstileSuccess"
+            data-theme="auto"
+          ></div>
+        </div>
+
         {/* Submit Button */}
         <button
-          onClick={handleSubmit}
+          type="submit"
           disabled={loading}
-          className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">
@@ -120,7 +181,7 @@ const Login = () => {
             Sign up
           </a>
         </div>
-      </div>
+      </form>
     </AuthLayout>
   );
 };

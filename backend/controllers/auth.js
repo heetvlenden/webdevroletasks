@@ -3,42 +3,61 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const { encrypt, decrypt } = require("../utils/encryption");
+const axios = require("axios");
 
 require("dotenv").config();
 
-// const ALGORITHM = "aes-256-cbc";
-// const SECRET_KEY = crypto
-//   .createHash("sha256")
-//   .update(process.env.AES_SECRET)
-//   .digest();
-// const IV = Buffer.alloc(16, 0);
-
-// const encrypt = (text) => {
-//   const cipher = crypto.createCipheriv(ALGORITHM, SECRET_KEY, IV);
-//   let encrypted = cipher.update(text, "utf8", "hex");
-//   encrypted += cipher.final("hex");
-//   return encrypted;
-// };
-
-// const decrypt = (encryptedText) => {
-//   const decipher = crypto.createDecipheriv(ALGORITHM, SECRET_KEY, IV);
-//   let decrypted = decipher.update(encryptedText, "hex", "utf8");
-//   decrypted += decipher.final("utf8");
-//   return decrypted;
-// };
+// ================= TURNSTILE VERIFICATION =================
+const verifyTurnstileToken = async (token) => {
+  try {
+    const response = await axios.post(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      {
+        secret: process.env.YOUR_SECRET_KEY,
+        response: token
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    
+    return response.data.success;
+  } catch (error) {
+    console.error('Turnstile verification error:', error);
+    return false;
+  }
+};
 
 // ================= SIGNUP =================
 exports.signup = async (req, res) => {
   try {
-    const { name, email, password, aadhaar } = req.body;
+    const { name, email, password, aadhaar, turnstileToken } = req.body;
 
+    // Verify Turnstile token first
+    if (!turnstileToken) {
+      return res.status(400).json({ 
+        message: "Verification token missing. Please complete the challenge." 
+      });
+    }
+
+    const isValidToken = await verifyTurnstileToken(turnstileToken);
+    if (!isValidToken) {
+      return res.status(400).json({ 
+        message: "Verification failed. Please try again." 
+      });
+    }
+
+    // Continue with existing validation
     if (!name || !email || !password || !aadhaar) {
       return res.status(400).json({ message: "All fields are required" });
     }
+    
     if (!/^\d{12}$/.test(aadhaar)) {
-        return res.status(400).json({
-            message: "Aadhaar number must be exactly 12 digits"
-        });
+      return res.status(400).json({
+        message: "Aadhaar number must be exactly 12 digits"
+      });
     }
 
     const existingUser = await User.findOne({ email });
@@ -63,12 +82,27 @@ exports.signup = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
-// ================= SIGNIN =================
 
+// ================= SIGNIN =================
 exports.signin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, turnstileToken } = req.body;
 
+    // Verify Turnstile token first
+    if (!turnstileToken) {
+      return res.status(400).json({ 
+        message: "Verification token missing. Please complete the challenge." 
+      });
+    }
+
+    const isValidToken = await verifyTurnstileToken(turnstileToken);
+    if (!isValidToken) {
+      return res.status(400).json({ 
+        message: "Verification failed. Please try again." 
+      });
+    }
+
+    // Continue with existing validation
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password required" });
     }
@@ -106,10 +140,9 @@ exports.signin = async (req, res) => {
   }
 };
 
-
+// ================= LOGOUT =================
 exports.logout = async (req, res) => {
   try {
-    // If you are using cookies
     res.clearCookie("token", {
       httpOnly: true,
       sameSite: "lax"
@@ -126,6 +159,3 @@ exports.logout = async (req, res) => {
     });
   }
 };
-
-
-
