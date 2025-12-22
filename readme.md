@@ -64,7 +64,6 @@ This project demonstrates secure backend design, clean API structure, encryption
 ### Frontend UI
 - Clean, modern UI using Tailwind CSS
 - Mobile-responsive layout
-- Dark mode support (class-based)
 - Reusable components and clean layout structure
 
 ---
@@ -233,7 +232,6 @@ AI tools significantly improved development speed by generating boilerplate code
   - Complete backend and frontend code
   - Unit tests
   - Clear documentation
-- A screen recording demo can be provided if required
 
 ---
 
