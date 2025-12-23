@@ -1,8 +1,8 @@
 import { use, useEffect, useState } from "react";
-import { User, Mail, CreditCard, LogOut, Loader2 } from "lucide-react";
+import { User, Mail, CreditCard, LogOut, Loader2, Eye, EyeOff } from "lucide-react";
 import React from 'react';
 import API from "../services/api";
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 // Mock API - replace with: import api from "../services/api";
 
 
@@ -10,14 +10,14 @@ export default function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
- const navigate= useNavigate();
+  const [showAadhaar, setShowAadhaar] = useState(false);
+  const navigate = useNavigate();
   useEffect(() => {
     API.get("/profile")
       .then((res) => {
         setUser(res.data);
         setLoading(false);
-       
+
       })
       .catch((err) => {
         if (err.response?.status === 401) {
@@ -32,7 +32,7 @@ export default function Profile() {
 
   const logout = async () => {
     try {
-      await api.post("/logout");
+      await API.post("/logout");
       // navigate to login - replace with: navigate("/login");
       window.location.href = "/login";
     } catch (err) {
@@ -40,11 +40,18 @@ export default function Profile() {
       window.location.href = "/login";
     }
   };
-
+  const maskAadhaar = (aadhaar) => {
+    if (!aadhaar) return "";
+    return "XXXX XXXX " + aadhaar.slice(-4);
+  };
+  const formatAadhaar = (aadhaar) => {
+    if (!aadhaar) return "";
+    return aadhaar.replace(/(\d{4})(\d{4})(\d{4})/, "$1 $2 $3");
+  };
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-     
+
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-400" />
           <p className="text-gray-600 dark:text-gray-400">Loading your profile...</p>
@@ -53,34 +60,34 @@ export default function Profile() {
     );
   }
   if (!loading && error) {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
-      <div className="bg-white dark:bg-gray-800 max-w-md w-full rounded-2xl shadow-xl p-8 text-center border border-gray-100 dark:border-gray-700">
-        
-    
-        
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Access Denied
-        </h2>
-        
-        <p className="text-gray-600 dark:text-gray-400 mb-6">
-          {error}
-        </p>
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
+        <div className="bg-white dark:bg-gray-800 max-w-md w-full rounded-2xl shadow-xl p-8 text-center border border-gray-100 dark:border-gray-700">
 
-        <button
-          onClick={() => navigate("/login")}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition"
-        >
-          Go to Login
-        </button>
+
+
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+            Access Denied
+          </h2>
+
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            {error}
+          </p>
+
+          <button
+            onClick={() => navigate("/login")}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl transition"
+          >
+            Go to Login
+          </button>
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-colors duration-300 px-4 py-8">
-   
+
       <div className="max-w-2xl mx-auto pt-20">
         {/* Profile Card */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 transition-colors duration-300">
@@ -130,12 +137,24 @@ export default function Profile() {
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
                     Aadhaar Number
                   </p>
-                  <p className="text-gray-900 dark:text-white font-medium font-mono">
-                    {user.aadhaar}
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-gray-900 dark:text-white font-medium font-mono">
+                     {showAadhaar ? formatAadhaar(user.aadhaar) : maskAadhaar(user.aadhaar)}
+                    </p>
+                    <button
+                      onClick={() => setShowAadhaar(!showAadhaar)}
+                      className="p-2 hover:bg-purple-200 dark:hover:bg-purple-800 rounded-lg transition-colors"
+                      aria-label={showAadhaar ? "Hide Aadhaar" : "Show Aadhaar"}
+                    >
+                      {showAadhaar ? (
+                        <EyeOff className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                      ) : (
+                        <Eye className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </div>            </div>
 
             {/* Logout Button */}
             <button

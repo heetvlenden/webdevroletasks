@@ -15,7 +15,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef(null);
-
+ 
   // Load Turnstile script
   useEffect(() => {
     if (document.querySelector('script[src*="turnstile"]')) {
@@ -94,7 +94,7 @@ const Login = () => {
           </div>
         )}
 
-        {/* Email Field */}
+        {/* Email d */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             Email Address
@@ -147,6 +147,12 @@ const Login = () => {
         <button
           type="submit"
           disabled={loading}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !loading) {
+              e.preventDefault();
+              handleSubmit(e);
+            }
+          }}
           className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
         >
           {loading ? (

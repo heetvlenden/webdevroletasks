@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState,useRef,useEffect } from "react";
+
 import { Mail, Lock, User, CreditCard, AlertCircle, CheckCircle } from "lucide-react";
 import API from "../services/api";
 import AuthLayout from "../components/AuthLayout";
@@ -14,32 +15,87 @@ const Signup = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async () => {
-    setError("");
-    setSuccess("");
-    setLoading(true);
-    try {
-      const res = await API.post("/signup", formData);
-      setSuccess("Registration successful! Please login.");
-      setFormData({ name: "", email: "", password: "", aadhaar: "" });
-    } catch (err) {
-      setError(err.response?.data?.message || "Signup failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fields = [
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef(null);
+ const fields = [
     { name: "name", icon: User, placeholder: "John Doe", type: "text" },
     { name: "email", icon: Mail, placeholder: "you@example.com", type: "email" },
     { name: "password", icon: Lock, placeholder: "••••••••", type: "password" },
     { name: "aadhaar", icon: CreditCard, placeholder: "1234 5678 9012", type: "text" }
   ];
+  // Load Turnstile script
+    useEffect(() => {
+      if (document.querySelector('script[src*="turnstile"]')) {
+        return;
+      }
+  
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+  
+      return () => {
+        const scriptElement = document.querySelector('script[src*="turnstile"]');
+        if (scriptElement && scriptElement.parentNode === document.body) {
+          document.body.removeChild(scriptElement);
+        }
+      };
+    }, []);
+
+    // Setup Turnstile callback - SEPARATE useEffect
+      useEffect(() => {
+        window.onTurnstileSuccess = (token) => {
+          console.log("Turnstile token received:", token); // Debug log
+          setTurnstileToken(token);
+        };
+    
+        return () => {
+          delete window.onTurnstileSuccess;
+        };
+      }, []);
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+  e.preventDefault(); // Prevent default form submission
+  setError("");
+  setSuccess("");
+
+  // Check if Turnstile token exists
+  if (!turnstileToken) {
+    setError("Please complete the verification challenge");
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const res = await API.post("/signup", {
+      ...formData,
+      turnstileToken: turnstileToken // Send token to backend
+    });
+    setSuccess("Registration successful! Please login.");
+    setFormData({ name: "", email: "", password: "", aadhaar: "" });
+    
+    // Reset Turnstile after successful signup
+    if (window.turnstile && turnstileRef.current) {
+      window.turnstile.reset(turnstileRef.current);
+    }
+    setTurnstileToken("");
+  } catch (err) {
+    setError(err.response?.data?.message || "Signup failed");
+    
+    // Reset Turnstile on error
+    if (window.turnstile && turnstileRef.current) {
+      window.turnstile.reset(turnstileRef.current);
+    }
+    setTurnstileToken("");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <AuthLayout title="Create Account" subtitle="Join us today">
@@ -84,10 +140,27 @@ const Signup = () => {
           );
         })}
 
+        {/* Cloudflare Turnstile Widget */}
+        <div className="flex justify-center">
+          <div
+            ref={turnstileRef}
+            className="cf-turnstile"
+            data-sitekey="0x4AAAAAACIFf0UN_guzMHrX"
+            data-callback="onTurnstileSuccess"
+            data-theme="auto"
+          ></div>
+        </div>
+
         {/* Submit Button */}
         <button
           onClick={handleSubmit}
           disabled={loading}
+          onKeyDown={(e)=>{
+            if (e.key === 'Enter' && !loading) {
+              e.preventDefault();
+              handleSubmit(e);
+            }
+          }}
           className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 rounded-lg shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
         >
           {loading ? (
