@@ -3,8 +3,6 @@ import { User, Mail, CreditCard, LogOut, Loader2, Eye, EyeOff } from "lucide-rea
 import React from 'react';
 import API from "../services/api";
 import { useNavigate } from "react-router-dom";
-// Mock API - replace with: import api from "../services/api";
-
 
 export default function Profile() {
   const [user, setUser] = useState(null);
