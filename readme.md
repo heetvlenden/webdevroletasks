@@ -486,7 +486,6 @@ project-root/
 - Integrated Cloudflare Turnstile widget in Login and Signup pages
 - Designed responsive UI with Tailwind CSS
 - Created show/hide Aadhaar functionality with masking
-- Implemented password change form with validation
 - Debugged React state management and form handling
 - Created reusable AuthLayout component
 - Assisted with keyboard event handling (Enter key submit)
